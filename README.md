@@ -41,6 +41,19 @@ export API_MODEL="deepseek-chat"                              # 可选
 
 任何兼容 OpenAI `chat/completions` 格式的接口都可以（DeepSeek、硅基流动、阿里百炼等）。
 
+### 验证大模型调用链路（无需真实 Key）
+
+```bash
+python mock_llm.py 8765 &
+export API_KEY="test-key"
+export API_BASE="http://127.0.0.1:8765/v1/chat/completions"
+./motor_agent.exe data/txt/130_X130_DE_time.txt --desc "测试" --out report_mock.html
+```
+
+`mock_llm.py` 是本地模拟的 OpenAI 兼容接口，用于验证：程序写出的请求体是否为合法 JSON、
+curl 调用是否发出、返回内容（含中文 `\uXXXX` 转义与换行）能否被正确解析。
+它是测试夹具，作品运行时不依赖它。
+
 ---
 
 ## 二、为什么是"Agent"而不是"算法"
@@ -161,6 +174,9 @@ motor_diag/
 ├── cwru_to_txt.m        同上，MATLAB 版本（备用）
 ├── download_data.sh     从 CWRU 官方地址下载数据并转换
 ├── run_tests.sh         批量测试，输出准确率与混淆矩阵
+├── mock_llm.py          本地模拟大模型接口，用于验证调用链路（测试夹具）
+├── reports/             10 个数据文件的诊断报告（结果证据）
+├── sample_report.html   单份样例报告
 ├── Prompt日志.md         创作留痕：工具 / Prompt / 返回 / 人工改动
 ├── 录屏脚本.md           3–10 分钟录屏分镜
 └── data/                数据目录（txt 由脚本生成，不入库）
