@@ -599,26 +599,87 @@ static int extract_content(const char *json, char *out, size_t out_size)
     return 0;
 }
 
+/* 读取配置: 优先环境变量，其次同目录下的 api_key.txt
+ * api_key.txt 格式（每行一项，第 2、3 行可省略）:
+ *   第 1 行: API Key
+ *   第 2 行: API_BASE，例如 https://api.deepseek.com/chat/completions
+ *   第 3 行: API_MODEL，例如 deepseek-chat
+ * 用文件而不是环境变量的好处: 录屏时不用把 Key 敲在屏幕上。 */
+static void load_api_config(char *key, size_t key_size,
+                            char *base, size_t base_size,
+                            char *model, size_t model_size)
+{
+    const char *e;
+    FILE *fp;
+    char line[512];
+
+    key[0] = '\0';
+    base[0] = '\0';
+    model[0] = '\0';
+
+    e = getenv("API_KEY");
+    if (e != NULL && *e != '\0')
+        snprintf(key, key_size, "%s", e);
+    e = getenv("API_BASE");
+    if (e != NULL && *e != '\0')
+        snprintf(base, base_size, "%s", e);
+    e = getenv("API_MODEL");
+    if (e != NULL && *e != '\0')
+        snprintf(model, model_size, "%s", e);
+
+    if (key[0] != '\0')
+        return;
+
+    fp = fopen("api_key.txt", "r");
+    if (fp == NULL)
+        return;
+
+    if (fgets(line, sizeof(line), fp) != NULL) {
+        size_t L = strlen(line);
+        while (L > 0 && (line[L - 1] == '\n' || line[L - 1] == '\r' || line[L - 1] == ' '))
+            line[--L] = '\0';
+        if (L > 0)
+            snprintf(key, key_size, "%s", line);
+    }
+    if (fgets(line, sizeof(line), fp) != NULL) {
+        size_t L = strlen(line);
+        while (L > 0 && (line[L - 1] == '\n' || line[L - 1] == '\r' || line[L - 1] == ' '))
+            line[--L] = '\0';
+        if (L > 0)
+            snprintf(base, base_size, "%s", line);
+    }
+    if (fgets(line, sizeof(line), fp) != NULL) {
+        size_t L = strlen(line);
+        while (L > 0 && (line[L - 1] == '\n' || line[L - 1] == '\r' || line[L - 1] == ' '))
+            line[--L] = '\0';
+        if (L > 0)
+            snprintf(model, model_size, "%s", line);
+    }
+    fclose(fp);
+}
+
 /* 调用大模型。成功返回 0，失败返回 -1。 */
 static int call_llm(const char *system_prompt, const char *user_prompt,
                     char *out, size_t out_size)
 {
-    const char *key = getenv("API_KEY");
-    const char *base = getenv("API_BASE");
-    const char *model = getenv("API_MODEL");
+    char keybuf[512], basebuf[512], modelbuf[256];
+    const char *key, *base, *model;
     char url[512];
-    char cmd[1024];
+    char cmd[2048];
     char *raw;
     FILE *fq, *fp;
     size_t n = 0;
     int c;
 
-    if (key == NULL || *key == '\0')
+    load_api_config(keybuf, sizeof(keybuf), basebuf, sizeof(basebuf),
+                    modelbuf, sizeof(modelbuf));
+
+    key = keybuf;
+    base = (basebuf[0] != '\0') ? basebuf : "https://api.deepseek.com/chat/completions";
+    model = (modelbuf[0] != '\0') ? modelbuf : "deepseek-chat";
+
+    if (key[0] == '\0')
         return -1;
-    if (base == NULL || *base == '\0')
-        base = "https://api.deepseek.com/chat/completions";
-    if (model == NULL || *model == '\0')
-        model = "deepseek-chat";
 
     snprintf(url, sizeof(url), "%s", base);
 
@@ -830,6 +891,7 @@ static void write_svg_spectrum(FILE *fp, const double *env, int n, double fs,
                                double fr, const result_t *res)
 {
     const double W = 920.0, H = 380.0;
+    (void)fr;
     const double ml = 62.0, mr = 20.0, mt = 28.0, mb = 48.0;
     const double pw = W - ml - mr;
     const double ph = H - mt - mb;

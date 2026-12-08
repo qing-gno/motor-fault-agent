@@ -14,3 +14,6 @@ spectrum.csv
 
 # 本地调试输出
 report_*.html
+
+# API Key（绝不入库）
+api_key.txt
