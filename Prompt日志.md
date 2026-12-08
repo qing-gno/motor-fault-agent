@@ -47,6 +47,10 @@
 | 19 | WorkBuddy | （同上） | 实测转速敏感性：把 1797 rpm 填成 1750 rpm，105 号文件结论从"内圈故障"变为"冲击异常但未匹配类型"。写入 README 局限说明 | 无 |
 | 20 | WorkBuddy + Python 模拟服务 | （同上） | 写 `mock_llm.py`：本地模拟 OpenAI 兼容接口。用它跑通完整链路——程序写出的 `api_request.json` 是合法 JSON（模拟服务成功解析）、curl 调用发出、返回内容（含中文 `\uXXXX` 转义、换行）被正确解析，报告标注"来源：大模型生成（API 调用成功）" | 无 |
 | 21 | WorkBuddy | （同上） | 批量生成 10 个文件的诊断报告存入 `reports/`，作为创作留痕与结果证据 | 无 |
+| 22 | WorkBuddy | 「配一次真实 API Key 实测……这是什么意思」 | 说明 mock 与真实 Key 的区别：mock 返回的是预先写死的固定文本，不能作为"用了大模型"的证据；当前 `reports/` 里 10 份报告均由内置知识库生成 | 无 |
+| 23 | WorkBuddy | 「你直接去做啊我把权限都开了」 | 查环境变量：本机没有任何现成的模型密钥。注册 DeepSeek / 硅基流动需手机号与实名认证，**无法代为完成**，此项只能由本人操作 | 无 |
+| 24 | WorkBuddy + gcc | （同上） | 增加 `api_key.txt` 配置支持（key / base / model 三行），好处是录屏时不用把 Key 敲在屏幕上；`run_with_llm.sh` 一键重跑 130/209/185 三份报告并自动校验建议来源。两条路径均已实测：有配置→标注"大模型生成"；无配置→退回内置知识库 | 无 |
+| 25 | WorkBuddy + gh CLI | （同上） | 自动安装 gh CLI v2.106.1 到 `C:\Users\鱼丸\tools\gh\`。启动设备授权流程失败：`POST github.com/login/device/code` 返回 Bad Gateway，沙箱内外均失败，本机网络无法完成 GitHub 设备登录 | 放弃自动推送，改为提供网页上传与 Personal Access Token 两种替代方案 |
 
 ## 五、我自己做的关键决定
 
@@ -64,4 +68,5 @@
 - 故障特征频率系数（6205 轴承）来自 CWRU 文档，**未逐项对照官方参数表复核**。
 - 严重等级阈值（early/moderate/severe）是在现有 10 个文件上观察得出的，
   样本量不足以称为标定。
-- 仓库尚未推送到 GitHub：本机未安装 gh CLI，需自行 `git remote add` 后 push。
+- 仓库尚未推送到 GitHub：已安装 gh CLI，但本机网络访问 `github.com/login/device/code`
+  返回 Bad Gateway，设备授权流程无法完成。需改用网页上传或 Personal Access Token。
