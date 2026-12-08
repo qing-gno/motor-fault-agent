@@ -1,0 +1,16 @@
+# 编译产物
+*.exe
+*.o
+
+# 大文件数据（由 download_data.sh 重新获取）
+data/mat/
+data/official/
+data/txt/
+
+# 运行时临时文件
+api_request.json
+envelope_spectrum.csv
+spectrum.csv
+
+# 本地调试输出
+report_*.html
